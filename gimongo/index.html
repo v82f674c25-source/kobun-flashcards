@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="古文疑問語">
+<meta name="theme-color" content="#b45309">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>古文疑問語フラッシュカード</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#e9eef5;
+    --panel:#ffffff;
+    --ink:#1d2735;
+    --muted:#5d6b7d;
+    --line:#c9d4e2;
+    --accent:#2b62a8;
+    --accent-ink:#ffffff;
+    --soft:#e3ecf7;
+    --meaning:#b23a24;
+    --known:#1e7a4c;
+    --known-soft:#e2f2e8;
+    --shadow:0 10px 28px rgba(31,58,95,.14);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12161e;
+      --panel:#1d232f;
+      --ink:#eef2f8;
+      --muted:#a7b3c4;
+      --line:#364153;
+      --accent:#7fb0e6;
+      --accent-ink:#101826;
+      --soft:#26344a;
+      --meaning:#ff9d85;
+      --known:#6fd598;
+      --known-soft:#1e3a2b;
+      --shadow:0 10px 28px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    line-height:1.6;
+    -webkit-text-size-adjust:100%;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  main{max-width:700px;margin:0 auto;padding:16px 14px 44px}
+  button,input{font:inherit}
+  button{
+    -webkit-appearance:none;appearance:none;touch-action:manipulation;
+    min-height:44px;border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;background:var(--panel);color:var(--ink);
+    cursor:pointer;font-weight:650;font-size:1rem;
+  }
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.38;cursor:not-allowed;transform:none}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  button.known-on{background:var(--known-soft);border-color:var(--known);color:var(--known)}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+  .stats{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:.95rem;margin-bottom:10px}
+  .stats .pos{font-weight:750;color:var(--ink);font-size:1.05rem}
+  .progress{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-bottom:14px}
+  .bar{height:100%;width:0;background:var(--known);border-radius:99px;transition:width .25s ease}
+
+  .card{
+    width:100%;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;background:var(--soft);border:2px solid var(--line);border-radius:18px;
+    padding:28px 20px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  }
+  .card .side{font-size:.85rem;font-weight:700;letter-spacing:.14em;color:var(--accent);margin-bottom:16px}
+  .card .num{font-size:.85rem;color:var(--muted);margin-bottom:6px}
+  .word{
+    font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+    font-size:clamp(1.9rem,8vw,2.9rem);font-weight:700;line-height:1.45;overflow-wrap:anywhere;
+  }
+  .word.long{font-size:clamp(1.45rem,6vw,2.1rem)}
+  .meaning{display:flex;flex-direction:column;gap:8px;align-items:center;max-width:100%}
+  .meaning .line{font-size:clamp(1.2rem,5.4vw,1.55rem);font-weight:700;color:var(--meaning);overflow-wrap:anywhere}
+  .meaning .en{font-size:1rem;font-weight:650;color:var(--muted);letter-spacing:.06em}
+  .meaning .note{font-size:.92rem;color:var(--muted);text-align:left;line-height:1.7;margin-top:6px;overflow-wrap:anywhere}
+  .hint{font-size:.88rem;color:var(--muted);margin-top:20px}
+  .known-badge{margin-top:14px;font-size:.9rem;font-weight:750;color:var(--known)}
+  @keyframes pop{from{opacity:.25;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+  .card .inner{animation:pop .18s ease;display:flex;flex-direction:column;align-items:center;max-width:100%}
+  @media (prefers-reduced-motion: reduce){
+    .card .inner{animation:none}
+    .bar{transition:none}
+    button:active{transform:none}
+  }
+
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .row.three{grid-template-columns:1fr 1.2fr 1fr}
+  .toggles{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .toggles button{min-height:40px;padding:7px 14px;border-radius:99px;font-size:.93rem}
+  .scope{font-size:.85rem;color:var(--muted);margin:10px 2px 0}
+
+  .tools{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:16px}
+  .tools label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px;font-weight:650}
+  .tools .field{display:flex;gap:8px}
+  .tools input{
+    width:100%;min-height:44px;padding:9px 11px;border-radius:11px;
+    border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:16px;
+  }
+  .tools .field button{flex:0 0 auto}
+
+  .list-wrap{margin-top:20px}
+  .list-wrap summary{cursor:pointer;font-weight:750;font-size:1.05rem;min-height:40px;display:flex;align-items:center}
+  .list{margin-top:8px;border-top:1px solid var(--line)}
+  .item{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+  .item .n{color:var(--muted);min-width:2em;text-align:right;font-variant-numeric:tabular-nums}
+  .item .body{flex:1;min-width:0}
+  .item .w{font-weight:700;overflow-wrap:anywhere}
+  .item .m{color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
+  .item .check{color:var(--known);font-weight:800;min-width:1.2em;text-align:center}
+  .item button{min-height:40px;padding:6px 12px;font-size:.9rem;flex:0 0 auto}
+  .empty{color:var(--muted);padding:14px 2px}
+  @media (max-width:460px){
+    .panel{padding:12px}
+    .card{min-height:260px;padding:22px 14px}
+    .tools{grid-template-columns:1fr}
+    .row.three{grid-template-columns:1fr 1fr 1fr}
+    .row.three button{padding:10px 6px;font-size:.95rem}
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="panel" aria-label="フラッシュカード">
+    <div class="stats">
+      <span class="pos" id="position">1 / 25</span>
+      <span id="knownCount">覚えた：0語</span>
+      <span id="unknownCount">未習得：25語</span>
+    </div>
+    <div class="progress" aria-hidden="true"><div class="bar" id="bar"></div></div>
+
+    <button type="button" class="card" id="card" aria-label="カードをめくる">
+      <span class="inner" id="cardInner"></span>
+    </button>
+
+    <div class="row">
+      <button type="button" id="flip" class="primary">裏を見る</button>
+      <button type="button" id="known">✓ 覚えた</button>
+    </div>
+    <div class="row three">
+      <button type="button" id="prev">← 前へ</button>
+      <button type="button" id="next" class="primary">次へ →</button>
+      <button type="button" id="shuffle">シャッフル</button>
+    </div>
+
+    <div class="toggles">
+      <button type="button" id="onlyUnknown" aria-pressed="false">未習得だけ出題</button>
+      <button type="button" id="orderReset">1から順に戻す</button>
+      <button type="button" id="reset">覚えた記録をリセット</button>
+    </div>
+    <p class="scope">「覚えた」記録は、このページを開いている間だけ残るよ。</p>
+
+    <div class="tools">
+      <div>
+        <label for="jump">番号で移動</label>
+        <div class="field">
+          <input id="jump" type="number" inputmode="numeric" min="1" max="25" placeholder="1〜25">
+          <button type="button" id="go">移動</button>
+        </div>
+      </div>
+      <div>
+        <label for="search">検索（疑問語・意味）</label>
+        <input id="search" type="search" placeholder="例：いかが／どうして">
+      </div>
+    </div>
+  </section>
+
+  <section class="list-wrap">
+    <details id="listDetails">
+      <summary>25語の一覧</summary>
+      <div class="list" id="list"></div>
+    </details>
+  </section>
+</main>
+
+<script>
+var DATA = [
+  {w:"何・いかなり", m:["なに・どんな"], en:"What"},
+  {w:"いづれ・いづかた・誰・何者", m:["だれ"], en:"Who"},
+  {w:"いづれ・いづかた", m:["どれ"], en:"Which"},
+  {w:"いづれ・いづかた・いづこ・いづく・いづら・いづち", m:["どこ"], en:"Where"},
+  {w:"いづれ・いつ", m:["いつ"], en:"When"},
+  {w:"なぞ・などか・など・なでふ・なんでう・なにか・いかで", m:["なぜ・どうして"], en:"Why"},
+  {w:"いかに・いかが", m:["どのように"], en:"How"},
+  {w:"いかならむ", m:["① どんなであろう","② どうなることだろう","③ どのような"]},
+  {w:"いかなれば", m:["① どうして"]},
+  {w:"いかなれや", m:["① どうして","② どのような"]},
+  {w:"いかにして・いかにしても", m:["① どうして","② なんとかして"]},
+  {w:"いかにも", m:["① どのようにでも","② どうしても（下に打消）","③ なんとかして（下に願望・意志）","④ 非常に","⑤ 確かに"]},
+  {w:"いかにもいかにも", m:["① なんとしても","② いずれにせよ","③ そのとおり"]},
+  {w:"いかばかり・いかほど", m:["① どれほど"]},
+  {w:"いかがしけむ", m:["① どうしたのだろうか"]},
+  {w:"いかがすべからむ", m:["① どうしようか"]},
+  {w:"いかがすべき", m:["① どうしようか"]},
+  {w:"いかがせまし", m:["① どうしようか"]},
+  {w:"いかがはすべき", m:["① どうしようか"]},
+  {w:"いかがせむ", m:["① どうしようか","② どうしようか、いや、どうしようもない"]},
+  {w:"いかがはせむ", m:["① どのように","② どんなにか〜か","③ どうして〜か、いや、〜ない"]},
+  {w:"いかがは", m:["① どのように"]},
+  {w:"いか様（さま）なり・いか様（よう）なり", m:["① どうして","② どうして〜か、いや〜ない","③ なんとかして"]},
+  {w:"いかでか・いかでかは", m:["① どうして","② どうして〜か、いや〜ない","③ なんとかして"],
+   note:"※文末の文法表現に注意！文末が推量・疑問・反語などの弱い、消極的な意味の場合①②、文末が希望・願望・意志・命令などの強い、積極的な意味の場合③。※「いかでかは」は②になりやすい。"},
+  {w:"いかでも", m:["① なんとしてでも","② どのようにでも"]}
+];
+DATA.forEach(function(d,i){ d.n = i+1; });
+
+function $(id){ return document.getElementById(id); }
+var order = DATA.map(function(_,i){ return i; });
+var pos = 0, flipped = false, onlyUnknown = false;
+var known = {};
+var knownSize = 0;
+
+function query(){ return $("search").value.trim().toLowerCase(); }
+function matches(d){
+  var q = query();
+  if(!q) return true;
+  var hay = (d.n + " " + d.w + " " + d.m.join(" ") + " " + (d.en||"") + " " + (d.note||"")).toLowerCase();
+  return hay.indexOf(q) !== -1;
+}
+function activeOrder(){
+  return order.filter(function(i){
+    var d = DATA[i];
+    return matches(d) && (!onlyUnknown || !known[d.n]);
+  });
+}
+function current(){
+  var a = activeOrder();
+  if(!a.length) return null;
+  if(pos < 0) pos = 0;
+  if(pos > a.length - 1) pos = a.length - 1;
+  return DATA[a[pos]];
+}
+function el(tag, cls, text){
+  var e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(text != null) e.textContent = text;
+  return e;
+}
+
+function render(){
+  var a = activeOrder(), d = current();
+  $("position").textContent = d ? (pos+1) + " / " + a.length + "（No." + d.n + "）" : "該当なし";
+  $("knownCount").textContent = "覚えた：" + knownSize + "語";
+  $("unknownCount").textContent = "未習得：" + (DATA.length - knownSize) + "語";
+  $("bar").style.width = (knownSize / DATA.length * 100) + "%";
+  $("prev").disabled = !d || pos === 0;
+  $("next").disabled = !d || pos >= a.length - 1;
+  $("flip").disabled = !d;
+  $("known").disabled = !d;
+  $("onlyUnknown").setAttribute("aria-pressed", onlyUnknown ? "true" : "false");
+
+  var inner = $("cardInner");
+  inner.innerHTML = "";
+  if(!d){
+    inner.appendChild(el("span","side","カードなし"));
+    var w0 = el("span","word long", onlyUnknown && knownSize === DATA.length
+      ? "全部覚えたよ。すごい！"
+      : "該当するカードがないよ");
+    inner.appendChild(w0);
+    inner.appendChild(el("span","hint", onlyUnknown
+      ? "「未習得だけ出題」をもう一度押すと、全部出るよ。"
+      : "検索の文字を消してみてね。"));
+    $("flip").textContent = "裏を見る";
+    $("known").textContent = "✓ 覚えた";
+    $("known").className = "";
+  } else if(!flipped){
+    inner.appendChild(el("span","num","No." + d.n + " ／ 全" + DATA.length + "語"));
+    inner.appendChild(el("span","side","表｜疑問語"));
+    inner.appendChild(el("span","word" + (d.w.length > 14 ? " long" : ""), d.w));
+    if(known[d.n]) inner.appendChild(el("span","known-badge","✓ 覚えた"));
+    inner.appendChild(el("span","hint","意味を思い出してから、カードをタップ"));
+    $("flip").textContent = "裏を見る";
+  } else {
+    inner.appendChild(el("span","num","No." + d.n + "　" + d.w));
+    inner.appendChild(el("span","side","裏｜意味"));
+    var m = el("span","meaning");
+    d.m.forEach(function(line){ m.appendChild(el("span","line",line)); });
+    if(d.en) m.appendChild(el("span","en","（" + d.en + "）"));
+    if(d.note) m.appendChild(el("span","note",d.note));
+    inner.appendChild(m);
+    if(known[d.n]) inner.appendChild(el("span","known-badge","✓ 覚えた"));
+    inner.appendChild(el("span","hint","タップで表に戻る"));
+    $("flip").textContent = "表に戻す";
+  }
+  if(d){
+    $("known").textContent = known[d.n] ? "✓ 覚えた（解除）" : "✓ 覚えた";
+    $("known").className = known[d.n] ? "known-on" : "";
+  }
+  renderList();
+}
+
+function renderList(){
+  var list = $("list");
+  list.innerHTML = "";
+  var rows = DATA.filter(matches);
+  if(!rows.length){
+    list.appendChild(el("div","empty","検索に合う語がないよ。"));
+    return;
+  }
+  rows.forEach(function(d){
+    var row = el("div","item");
+    row.appendChild(el("span","n",String(d.n)));
+    row.appendChild(el("span","check", known[d.n] ? "✓" : ""));
+    var body = el("span","body");
+    body.appendChild(el("span","w",d.w));
+    body.appendChild(document.createElement("br"));
+    body.appendChild(el("span","m", d.m.join("　") + (d.en ? "（" + d.en + "）" : "")));
+    row.appendChild(body);
+    var b = el("button",null,"このカードへ");
+    b.type = "button";
+    b.addEventListener("click", function(){ jumpTo(d.n); });
+    row.appendChild(b);
+    list.appendChild(row);
+  });
+}
+
+function flip(){ if(current()){ flipped = !flipped; render(); } }
+function move(delta){
+  var a = activeOrder();
+  if(!a.length) return;
+  pos = Math.max(0, Math.min(a.length - 1, pos + delta));
+  flipped = false;
+  render();
+}
+function jumpTo(n){
+  $("search").value = "";
+  onlyUnknown = false;
+  var a = activeOrder();
+  pos = a.indexOf(n - 1);
+  if(pos < 0) pos = 0;
+  flipped = false;
+  render();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+$("card").addEventListener("click", flip);
+$("flip").addEventListener("click", flip);
+$("prev").addEventListener("click", function(){ move(-1); });
+$("next").addEventListener("click", function(){ move(1); });
+$("known").addEventListener("click", function(){
+  var d = current();
+  if(!d) return;
+  if(known[d.n]){ delete known[d.n]; knownSize--; }
+  else { known[d.n] = true; knownSize++; if(onlyUnknown) flipped = false; }
+  render();
+});
+$("shuffle").addEventListener("click", function(){
+  for(var i = order.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = order[i]; order[i] = order[j]; order[j] = t;
+  }
+  pos = 0; flipped = false; render();
+});
+$("orderReset").addEventListener("click", function(){
+  order = DATA.map(function(_,i){ return i; });
+  pos = 0; flipped = false; render();
+});
+$("onlyUnknown").addEventListener("click", function(){
+  onlyUnknown = !onlyUnknown;
+  pos = 0; flipped = false; render();
+});
+function goJump(){
+  var n = Number($("jump").value);
+  if(Number.isInteger(n) && n >= 1 && n <= DATA.length) jumpTo(n);
+}
+$("go").addEventListener("click", goJump);
+$("jump").addEventListener("keydown", function(e){ if(e.key === "Enter") goJump(); });
+$("search").addEventListener("input", function(){ pos = 0; flipped = false; render(); });
+
+var resetArmed = false, resetTimer = null;
+$("reset").addEventListener("click", function(){
+  if(!resetArmed){
+    resetArmed = true;
+    $("reset").textContent = "本当に消す？もう一度押してね";
+    resetTimer = setTimeout(function(){
+      resetArmed = false;
+      $("reset").textContent = "覚えた記録をリセット";
+    }, 4000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  resetArmed = false;
+  known = {}; knownSize = 0;
+  $("reset").textContent = "覚えた記録をリセット";
+  render();
+});
+
+document.addEventListener("keydown", function(e){
+  if(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+  if(e.key === "ArrowRight") move(1);
+  else if(e.key === "ArrowLeft") move(-1);
+});
+
+render();
+</script>
+</body>
+</html>

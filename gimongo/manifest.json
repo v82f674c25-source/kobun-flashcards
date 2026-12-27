@@ -1,0 +1,16 @@
+{
+  "name": "古文疑問語フラッシュカード",
+  "short_name": "疑問語25語",
+  "display": "standalone",
+  "start_url": ".",
+  "background_color": "#e9eef5",
+  "theme_color": "#b45309",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

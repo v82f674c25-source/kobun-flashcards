@@ -1,0 +1,16 @@
+{
+  "name": "古文単語529語 フラッシュカード",
+  "short_name": "古文529語",
+  "display": "standalone",
+  "start_url": ".",
+  "background_color": "#f3f5f9",
+  "theme_color": "#365eaa",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
